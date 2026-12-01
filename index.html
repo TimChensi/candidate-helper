@@ -183,7 +183,7 @@
 <fieldset class="group"><legend>Водительское удостоверение</legend><div class="chips"><label><input type="checkbox" name="license" value="A"><span>A</span></label><label><input type="checkbox" name="license" value="B"><span>B</span></label><label><input type="checkbox" name="license" value="C"><span>C</span></label><label><input type="checkbox" name="license" value="D"><span>D</span></label><label><input type="checkbox" name="license" value="E"><span>E</span></label><label><input type="checkbox" id="tractor"><span>Тракторные: все типы</span></label></div><label class="field" style="margin-top:10px"><span>Другие права / уточнение</span><input id="licenseNotes"></label></fieldset>
 <label class="field"><span>Пожелания по направлению</span><textarea id="directionWish"></textarea></label>
 <label class="field"><span>Готовность отправления</span><input id="readiness" placeholder="Например: готов сейчас / после 25 октября / через неделю"></label>
-<label class="field"><span>Город оформления</span><select id="processingCity"><option value="">Не выбран</option><option>Ярославль</option><option>Смоленск</option><option>Липецк</option><option>Оренбург</option><option>Воронеж</option><option>Тула</option><option>Балашиха</option><option>Волгоград</option><option>Набережные Челны</option><option>Тольятти</option><option>Саратов</option><option>Казань</option><option>Татарстан</option></select></label>
+<label class="field"><span>Город оформления</span><select id="processingCity"><option value="">Не выбран</option><option>Ярославль</option><option>Смоленск</option><option>Липецк</option><option>Оренбург</option><option>Воронеж</option><option>Тула</option><option>Балашиха</option><option>Волгоград</option><option>Набережные Челны</option><option>Саратов</option><option>Казань</option><option>Татарстан</option></select></label>
 <details class="optional-details tracker-details"><summary>Дальнейшая работа</summary>
 <div class="grid tracker-grid">
 <label class="field"><span>Этап</span><select id="candidateStage">
@@ -299,7 +299,7 @@
 <form id="messageForm">
 <div class="grid"><label class="field"><span>Имя отправителя</span><input id="senderName" value="Артем"></label><label class="field"><span>Имя кандидата</span><input id="candidateName"></label></div>
 <label class="field"><span>Должность / направление *</span><input id="position" required placeholder="МОГ (охрана воздушного пространства)"></label>
-<div class="grid"><label class="field"><span>Город оформления *</span><select id="city"><option>Ярославль</option><option>Смоленск</option><option>Липецк</option><option>Оренбург</option><option>Воронеж</option><option>Тула</option><option>Балашиха</option><option>Волгоград</option><option>Набережные Челны</option><option>Тольятти</option><option>Саратов</option><option>Казань</option><option>Татарстан</option></select></label><label id="lipetskWrap" class="field hidden"><span>Вариант Липецка</span><select id="lipetskType"><option value="БПЛА">БПЛА - 3,6 млн ₽</option><option value="Обычный">Обычный - 3,1 млн ₽</option></select></label></div>
+<div class="grid"><label class="field"><span>Город оформления *</span><select id="city"><option>Ярославль</option><option>Смоленск</option><option>Липецк</option><option>Оренбург</option><option>Воронеж</option><option>Тула</option><option>Балашиха</option><option>Волгоград</option><option>Набережные Челны</option><option>Саратов</option><option>Казань</option><option>Татарстан</option></select></label><label id="lipetskWrap" class="field hidden"><span>Вариант Липецка</span><select id="lipetskType"><option value="БПЛА">БПЛА - 3,6 млн ₽</option><option value="Обычный">Обычный - 3,1 млн ₽</option></select></label></div>
 <fieldset class="group"><legend>Формат сообщения</legend><div class="seg"><label><input type="radio" name="mode" value="short" checked><span>Короткий</span></label><label><input type="radio" name="mode" value="full"><span>Подробнее</span></label><label><input type="radio" name="mode" value="mog"><span>Подробнее про МОГ</span></label></div></fieldset>
 <div id="citySummary" class="summary"></div>
 <div class="preview"><h2>Готовое сообщение</h2><pre id="messagePreview"></pre></div>
@@ -371,7 +371,7 @@
 <option value="Балашиха"></option>
 <option value="Волгоград"></option>
 <option value="Набережные Челны"></option>
-<option value="Тольятти"></option>
+
 <option value="Саратов"></option>
 <option value="Казань"></option>
 <option value="Татарстан"></option>
@@ -400,6 +400,7 @@ function mountSharedForm(mode){
     form.reset();loadedCandidate=null;sharedEditSnapshot=null;
     $("editCard").classList.add("hidden");
   }
+  $("processingCity").querySelectorAll('option[data-edit-only="1"]').forEach(o=>o.remove());
   $("agreement").appendChild(form);
   $("phone").readOnly=false;
   $("saveCandidate").textContent="Сохранить в Google Таблицу";
@@ -505,7 +506,7 @@ function resetAccessCode(source){accessVerifySequence++;try{localStorage.removeI
 $("editChangeAccess").onclick=()=>resetAccessCode("edit");
 $("todayChangeAccess").onclick=()=>resetAccessCode("today");
 if(savedAccessKey()&&!accessVerified())verifyAccessInput(savedAccessKey(),"edit",true);
-function ensureSelectValue(el,value){if(![...el.options].some(o=>o.value===value)&&value){const o=document.createElement("option");o.value=value;o.textContent=value;el.appendChild(o)}el.value=value||""}
+function ensureSelectValue(el,value){if(![...el.options].some(o=>o.value===value)&&value){const o=document.createElement("option");o.value=value;o.textContent=value;if(el.id==="processingCity")o.dataset.editOnly="1";el.appendChild(o)}el.value=value||""}
 function populateEditCandidate(c){loadedCandidate=c;for(const [key,id] of Object.entries(editFieldMap)){const el=$(id),v=c[key]??"";if(el.tagName==="SELECT")ensureSelectValue(el,String(v));else el.value=String(v)}$("editCandidateTitle").textContent=c.fullName&&c.fullName!=="Не дал ответ"?c.fullName:"Кандидат";$("editCandidateMeta").textContent=(c.phone||"")+" · "+(c.createdAt||"");$("editCandidateRow").textContent="Строка "+c.row;$("editCard").classList.remove("hidden");$("editSaveStatus").textContent="";showCandidateSharedForm(c)}
 
 function selectFormRadio(name,value){

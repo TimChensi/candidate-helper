@@ -313,6 +313,7 @@
 <p class="template-description">Готовые сообщения для продолжения разговора с кандидатом. Выберите ситуацию, при необходимости укажите имя и скопируйте текст.</p>
 <label class="field"><span>Ситуация</span><select id="templateScenario">
 <option value="read">Прочитал информацию, но не ответил</option>
+<option value="missedCallMog">Не удалось дозвониться (МОГ)</option>
 <option value="interested">1. Заинтересован, готов двигаться дальше</option>
 <option value="questions">2. Есть вопросы</option>
 <option value="thinking">3. Нужно время подумать</option>
@@ -323,6 +324,10 @@
 <label class="field hidden" id="templateTimingWrap"><span>Когда отправлять</span><select id="templateTiming">
 <option value="now">Сразу после ответа</option>
 <option value="week">Через 7 дней</option>
+</select></label>
+<label class="field hidden" id="templateGreetingWrap"><span>Приветствие</span><select id="templateGreeting">
+<option value="day">Добрый день</option>
+<option value="evening">Добрый вечер</option>
 </select></label>
 <p class="template-delay-note hidden" id="templateDelayNote">Отправка через 7 дней не автоматическая: шаблон нужно скопировать и отправить самостоятельно.</p>
 <label class="field" id="templateCandidateNameWrap"><span>Имя кандидата (необязательно)</span><input id="templateCandidateName" autocomplete="off" placeholder="Например, Александр"></label>
@@ -727,6 +732,7 @@ $("processingCity").addEventListener("change",()=>{if($("processingCity").value)
 
 /* Независимая от Google Таблиц библиотека сообщений. Новые сценарии добавляются сюда. */
 const FOLLOWUP_TEMPLATES={
+  missedCallMog:"Добрый день, меня зовут Артем. Вы оставляли заявку в МОГ, но мне не удалось до вас дозвониться. Мой номер: 89815408206.\n\nЕсли вопрос актуален, позвоните мне. Если нет, просто напишите «нет», чтобы я вас больше не тревожил.\n\nХорошего дня!",
   qualification:"Пожалуйста, ответьте на вопросы:\n\n1. Ваши ФИО?\n2. Сколько вам полных лет?\n3. В каком городе сейчас проживаете?\n4. В каком городе у вас прописка?\n5. Какое у вас гражданство?\n6. Какая категория годности указана в военном билете (А, Б, В, Г, Д)? Если не помните, так и напишите.\n7. Проходили ли ранее военную службу? Если да, кем служили?\n8. Есть ли особенности по здоровью, которые стоит учитывать?\n9. Оформлена ли у вас группа инвалидности?\n10. Были ли ранее проблемы с законом или судимости?\n11. Есть ли водительские права? Какие категории?\n12. Когда ориентировочно готовы приехать на оформление?\n\nМожете ответить прямо по пунктам. Если какой-то вопрос требует уточнения, обсудим его отдельно.",
  read:"Добрый день! Подскажите, удалось ознакомиться с информацией, которую я вам отправил?\n\nХочу понять, насколько для вас сейчас актуально наше предложение, чтобы не беспокоить лишними сообщениями.\n\n1. Всё интересно, готов двигаться дальше.\n2. Есть вопросы, хотелось бы уточнить некоторые моменты.\n3. Пока сомневаюсь, нужно время подумать.\n4. Предложение больше неактуально.\n\nМожете просто отправить цифру. В зависимости от ответа подскажу, что делать дальше.",
  interested:"Отлично, тогда двигаемся дальше.\n\nДля согласования вашей кандидатуры понадобятся документы. Дублирую список:\n\n1. Паспорт - первые две страницы.\n2. Военный билет - первая страница и страница с категорией годности.\n3. СНИЛС.\n4. ИНН.\n5. Водительское удостоверение (если есть).\n\nНапишите, какие документы уже есть на руках, и подскажу, как их передать для согласования.",
@@ -742,6 +748,12 @@ function templateMessage(){
  const base=FOLLOWUP_TEMPLATES[key]||FOLLOWUP_TEMPLATES.read;
  if(key==="packing"||key==="qualification")return base;
  const name=$("templateCandidateName").value.trim().replace(/\s+/g," ");
+ if(key==="missedCallMog"){
+  const evening=$("templateGreeting").value==="evening";
+  const greeting=evening?"Добрый вечер":"Добрый день";
+  const addressed=name?greeting+", "+name+", меня зовут Артем.":greeting+", меня зовут Артем.";
+  return base.replace("Добрый день, меня зовут Артем.",addressed).replace(/Хорошего дня!$/,evening?"Хорошего вечера!":"Хорошего дня!");
+ }
  if(!name)return base;
  if(key==="read"||key==="thinkingWeek")return base.replace(/^Добрый день!/, "Добрый день, "+name+"!");
  return name+", "+base.charAt(0).toLowerCase()+base.slice(1);
@@ -750,6 +762,7 @@ function renderTemplateMessage(){
  const thinking=$("templateScenario").value==="thinking";
  $("templateCandidateNameWrap").classList.toggle("hidden",["packing","qualification"].includes($("templateScenario").value));
  $("templateTimingWrap").classList.toggle("hidden",!thinking);
+ $("templateGreetingWrap").classList.toggle("hidden",$("templateScenario").value!=="missedCallMog");
  $("templateDelayNote").classList.toggle("hidden",!thinking||$("templateTiming").value!=="week");
  $("templatePreview").textContent=templateMessage();
  $("templateStatus").textContent="";
@@ -757,6 +770,7 @@ function renderTemplateMessage(){
 $("templateScenario").addEventListener("change",()=>{$("templateTiming").value="now";renderTemplateMessage()});
 $("templateTiming").addEventListener("change",renderTemplateMessage);
 $("templateCandidateName").addEventListener("input",renderTemplateMessage);
+$("templateGreeting").addEventListener("change",renderTemplateMessage);
 $("templateCopy").addEventListener("click",()=>copy(templateMessage(),$("templateStatus")));
 renderTemplateMessage();
 

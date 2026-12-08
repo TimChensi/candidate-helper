@@ -126,6 +126,17 @@
  .ci-payout{font-size:19px}
  .geo-nearest-action{padding:10px 1px}
 }
+/* Цвет статуса контакта. Используется существующее поле candidateLabel. */
+.status-contact-field>label{display:block}
+.status-contact-row{display:flex;align-items:stretch;gap:8px;min-width:0}
+.status-color-choice{flex:0 0 auto;display:flex;align-items:center;gap:3px;padding:3px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc}
+.status-color-choice label{display:block;position:relative;cursor:pointer}
+.status-color-choice input[type="radio"]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.status-color-choice label .status-color-dot{display:flex;align-items:center;justify-content:center;width:34px;height:40px;margin:0;padding:0;border-radius:9px;font-size:21px;line-height:1;color:inherit}
+.status-color-choice input:checked+.status-color-dot{background:#dbeafe;box-shadow:inset 0 0 0 2px #2563eb}
+.status-color-choice input:focus-visible+.status-color-dot{outline:2px solid #2563eb;outline-offset:1px}
+.status-contact-row #contactStatus{flex:1 1 0;min-width:0;width:100%}
+.status-color-hint{display:block;font-size:11px;color:#64748b;margin-top:6px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -143,8 +154,17 @@
 <button type="button" id="phoneCheckOpen" class="phone-check-link hidden">Открыть в «Дополнить»</button>
 <button type="button" id="phoneCheckAuth" class="phone-check-link hidden">Ввести код</button>
 </div>
-<label class="field"><span>Статус контакта</span>
-<input id="contactStatus" list="contactStatusOptions" placeholder="Выберите или напишите свой вариант">
+<div class="field contact-status-field">
+<label for="contactStatus"><span>Статус контакта *</span></label>
+<div class="status-contact-row">
+<div class="status-color-choice" role="radiogroup" aria-label="Цвет статуса контакта">
+<label title="Зелёный"><input type="radio" name="candidateLabel" value="Зелёный" aria-label="Зелёный" required><span class="status-color-dot" aria-hidden="true">🟢</span></label>
+<label title="Красный"><input type="radio" name="candidateLabel" value="Красный" aria-label="Красный" required><span class="status-color-dot" aria-hidden="true">🔴</span></label>
+<label title="Жёлтый"><input type="radio" name="candidateLabel" value="Жёлтый" aria-label="Жёлтый" required><span class="status-color-dot" aria-hidden="true">🟡</span></label>
+</div>
+<input id="contactStatus" list="contactStatusOptions" placeholder="Напишите статус или выберите вариант" autocomplete="off">
+</div>
+<small class="status-color-hint">Выберите кружок. Цвет также определяет метку кандидата в таблице.</small>
 <datalist id="contactStatusOptions">
 <option value="НДЗ 1"></option>
 <option value="НДЗ 2"></option>
@@ -153,7 +173,7 @@
 <option value="Женщина"></option>
 <option value="Офицер"></option>
 </datalist>
-</label>
+</div>
 <div class="grid"><label class="field"><span>ФИО</span><input id="fullName"></label><label class="field"><span>Возраст</span><input id="age" type="number" min="18" max="99"></label></div>
 <div class="grid">
 <div class="geo-field-wrapper">
@@ -200,11 +220,6 @@
 </div>
 <label class="field"><span>Следующее действие</span><input id="nextAction" placeholder="Например: перезвонить, запросить ВБ, уточнить выезд"></label>
 </details>
-<fieldset class="group color-group"><legend>Метка кандидата *</legend><div class="color-choice">
-<label><input type="radio" name="candidateLabel" value="Красный" required><span class="color-dot red"></span><b>Красный</b></label>
-<label><input type="radio" name="candidateLabel" value="Жёлтый"><span class="color-dot yellow"></span><b>Жёлтый</b></label>
-<label><input type="radio" name="candidateLabel" value="Зелёный"><span class="color-dot green"></span><b>Зелёный</b></label>
-</div></fieldset>
 <div class="preview"><button type="button" class="small" id="refresh">Обновить</button><h2>Готовое согласование</h2><pre id="agreementPreview"></pre></div>
 <div class="actions"><button type="button" class="primary" id="copyAgreement">Скопировать</button><button type="button" class="secondary" id="saveCandidate">Сохранить в Google Таблицу</button><button type="reset" class="ghost">Очистить</button></div>
 <p id="agreementStatus" class="status"></p>
@@ -425,6 +440,17 @@ function mountSharedForm(mode){
 }
 
 function licenses(){let a=[...form.querySelectorAll('input[name="license"]:checked')].map(x=>x.value);if($("tractor").checked)a.push("тракторные права - все типы");if($("licenseNotes").value.trim())a.push($("licenseNotes").value.trim());return a.join("; ")}
+const CONTACT_STATUS_MARKERS=Object.freeze({"Зелёный":"🟢","Красный":"🔴","Жёлтый":"🟡"});
+function stripContactMarker(value){return String(value??"").replace(/^\s*(?:🟢|🔴|🟡)\s*/u,"").trim()}
+function markedContactStatus(value,label=radio("candidateLabel",form)){
+ const text=stripContactMarker(value);
+ const marker=CONTACT_STATUS_MARKERS[label]||"";
+ return marker?marker+(text?" "+text:""):text;
+}
+function statusLabelFromMarker(value){
+ const mark=String(value??"").trim().match(/^(🟢|🔴|🟡)/u)?.[1];
+ return Object.keys(CONTACT_STATUS_MARKERS).find(name=>CONTACT_STATUS_MARKERS[name]===mark)||"";
+}
 function data(){
  const clean=x=>{const s=String(x??"").trim();return s==="Не дал ответ"?"":s};
  const h=clean(radio("health",form)),c=clean(radio("criminal",form));
@@ -433,7 +459,7 @@ function data(){
  const militaryCategory=mc?(m?m+", "+mc:mc):m;
  return{
  candidateOwner:$("candidateOwner").value,phone:$("phone").value.trim(),
- contactStatus:val("contactStatus"),fullName:val("fullName"),age:val("age"),
+ contactStatus:markedContactStatus(val("contactStatus")),fullName:val("fullName"),age:val("age"),
  citizenship:val("citizenship"),residenceCity:val("residenceCity"),registrationCity:val("registrationCity"),
  processingCity:val("processingCity"),militaryCategory:clean(militaryCategory),
  healthLimits:h==="Да"?("Да"+($("healthDetails").value.trim()?" - "+$("healthDetails").value.trim():"")):h,
@@ -532,7 +558,7 @@ function showCandidateSharedForm(c){
    nextAction:"nextAction",nextActionDate:"nextActionDate"
  };
  for(const [key,id] of Object.entries(mapping)){
-   const el=$(id),value=clean(c[key]);
+   const el=$(id),value=key==="contactStatus"?stripContactMarker(clean(c[key])):clean(c[key]);
    if(el.tagName==="SELECT"&&value)ensureSelectValue(el,value);
    else if(el.tagName==="SELECT"&&id!=="candidateStage")el.value="";
    else if(el.tagName==="SELECT")el.value="Первичный контакт";
@@ -549,7 +575,7 @@ function showCandidateSharedForm(c){
    $(detailId).value=match&&match[1]&&match[1]!=="Не дал ответ"?match[1]:"";
  }
  selectFormRadio("disability",clean(c.disability));
- selectFormRadio("candidateLabel",clean(c.candidateLabel));
+ selectFormRadio("candidateLabel",clean(c.candidateLabel)||statusLabelFromMarker(c.contactStatus));
  form.querySelectorAll('input[name="license"]').forEach(x=>x.checked=false);
  $("tractor").checked=false;$("licenseNotes").value="";
  const license=clean(c.driverLicense);

@@ -136,7 +136,9 @@
 .status-color-choice input:checked+.status-color-dot{background:#dbeafe;box-shadow:inset 0 0 0 2px #2563eb}
 .status-color-choice input:focus-visible+.status-color-dot{outline:2px solid #2563eb;outline-offset:1px}
 .status-contact-row #contactStatus{flex:1 1 0;min-width:0;width:100%}
-.status-color-hint{display:block;font-size:11px;color:#64748b;margin-top:6px;line-height:1.4}
+.status-color-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px}
+.status-color-hint{display:block;font-size:11px;color:#64748b;line-height:1.4}
+.status-color-clear{background:transparent;border:0;color:#2563eb;cursor:pointer;font:inherit;font-size:11px;font-weight:700;padding:3px}
 </style>
 </head>
 <body>
@@ -155,16 +157,16 @@
 <button type="button" id="phoneCheckAuth" class="phone-check-link hidden">Ввести код</button>
 </div>
 <div class="field contact-status-field">
-<label for="contactStatus"><span>Статус контакта *</span></label>
+<label for="contactStatus"><span>Статус контакта</span></label>
 <div class="status-contact-row">
 <div class="status-color-choice" role="radiogroup" aria-label="Цвет статуса контакта">
-<label title="Зелёный"><input type="radio" name="candidateLabel" value="Зелёный" aria-label="Зелёный" required><span class="status-color-dot" aria-hidden="true">🟢</span></label>
-<label title="Красный"><input type="radio" name="candidateLabel" value="Красный" aria-label="Красный" required><span class="status-color-dot" aria-hidden="true">🔴</span></label>
-<label title="Жёлтый"><input type="radio" name="candidateLabel" value="Жёлтый" aria-label="Жёлтый" required><span class="status-color-dot" aria-hidden="true">🟡</span></label>
+<label title="Зелёный"><input type="radio" name="candidateLabel" value="Зелёный" aria-label="Зелёный"><span class="status-color-dot" aria-hidden="true">🟢</span></label>
+<label title="Красный"><input type="radio" name="candidateLabel" value="Красный" aria-label="Красный"><span class="status-color-dot" aria-hidden="true">🔴</span></label>
+<label title="Жёлтый"><input type="radio" name="candidateLabel" value="Жёлтый" aria-label="Жёлтый"><span class="status-color-dot" aria-hidden="true">🟡</span></label>
 </div>
 <input id="contactStatus" list="contactStatusOptions" placeholder="Напишите статус или выберите вариант" autocomplete="off">
 </div>
-<small class="status-color-hint">Выберите кружок. Цвет также определяет метку кандидата в таблице.</small>
+<div class="status-color-controls"><small class="status-color-hint">Цвет необязателен. При выборе кружок сохраняется перед текстом.</small><button type="button" class="status-color-clear hidden" id="statusColorClear">Убрать цвет</button></div>
 <datalist id="contactStatusOptions">
 <option value="НДЗ 1"></option>
 <option value="НДЗ 2"></option>
@@ -486,8 +488,9 @@ function agreementText(d=data()){
  "16. Город оформления: "+show(d.processingCity)
  ].join("\n");
 }
-function conditional(){$("healthWrap").classList.toggle("hidden",radio("health",form)!=="Да");$("criminalWrap").classList.toggle("hidden",radio("criminal",form)!=="Да");$("agreementPreview").textContent=agreementText()}
+function conditional(){$("healthWrap").classList.toggle("hidden",radio("health",form)!=="Да");$("criminalWrap").classList.toggle("hidden",radio("criminal",form)!=="Да");$("statusColorClear").classList.toggle("hidden",!radio("candidateLabel",form));$("agreementPreview").textContent=agreementText()}
 form.addEventListener("input",conditional);form.addEventListener("change",conditional);$("refresh").onclick=conditional;
+$("statusColorClear").onclick=()=>{form.querySelectorAll('input[name="candidateLabel"]').forEach(input=>input.checked=false);conditional()};
 async function copy(t,status){try{await navigator.clipboard.writeText(t)}catch{let a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();document.execCommand("copy");a.remove()}status.textContent="Скопировано";status.className="status success"}
 $("copyAgreement").onclick=()=>{if(form.reportValidity())copy(agreementText(),$("agreementStatus"))};
 $("saveCandidate").onclick=async()=>{
